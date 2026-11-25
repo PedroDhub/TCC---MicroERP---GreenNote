@@ -1,0 +1,1 @@
+nos escreve aqui o funcionamento e as tecnologias etc
