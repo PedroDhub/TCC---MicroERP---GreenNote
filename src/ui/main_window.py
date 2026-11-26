@@ -1,13 +1,21 @@
-from PySide6.QtWidgets import QMainWindow, QTabWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QTabWidget, QVBoxLayout, QWidget
+from src.db import buscar_empresa
 from src.ui.cadastros_tabs import ClientesTab, EquipeTab, FornecedoresTab, ProdutosTab
 from src.ui.gestao_tabs import FinanceiroTab, HistoricoTab, RelatoriosTab
 from src.ui.operacoes_tabs import EstoqueTab, ServicosTab, VendasTab
 
 
 class MainWindow(QMainWindow):
+    logout_solicitado = Signal()
+
     def __init__(self, usuario):
         super().__init__()
         self.usuario = usuario
+        self._fazendo_logout = False
+
+        empresa = buscar_empresa()
+        nome_empresa = empresa["nome"] if empresa else "GreenNote"
 
         eh_admin = usuario["eh_proprietario"] == 1
         nome_perfil = "Administrador" if eh_admin else (usuario["perfil_nome"] or "Sem perfil")
@@ -16,8 +24,23 @@ class MainWindow(QMainWindow):
         if usuario["permissoes"]:
             permissoes = [item for item in usuario["permissoes"].split(",") if item]
 
-        self.setWindowTitle(f"MicroERP GreenNote — {usuario['nome']} ({nome_perfil})")
+        self.setWindowTitle(f"{nome_empresa} | MicroERP GreenNote — {usuario['nome']} ({nome_perfil})")
         self.resize(1180, 740)
+
+        container = QWidget()
+        layout_principal = QVBoxLayout(container)
+        layout_principal.setContentsMargins(8, 8, 8, 8)
+
+        # Barra superior com identificação e botão de Logout
+        barra_topo = QHBoxLayout()
+        lbl_info = QLabel(f"<b>{nome_empresa}</b>  |  Usuário: {usuario['nome']} ({nome_perfil})")
+        barra_topo.addWidget(lbl_info)
+        barra_topo.addStretch()
+
+        btn_logout = QPushButton("Logout (Trocar Usuário)")
+        btn_logout.clicked.connect(self.fazer_logout)
+        barra_topo.addWidget(btn_logout)
+        layout_principal.addLayout(barra_topo)
 
         abas = QTabWidget()
 
@@ -53,4 +76,16 @@ class MainWindow(QMainWindow):
             abas.addTab(EquipeTab(usuario), "Cargos e Equipe")
             abas.addTab(HistoricoTab(), "Histórico")
 
-        self.setCentralWidget(abas)
+        layout_principal.addWidget(abas)
+        self.setCentralWidget(container)
+
+    def fazer_logout(self):
+        confirmacao = QMessageBox.question(
+            self,
+            "Confirmar Logout",
+            "Deseja sair da sessão atual e voltar para a tela inicial?",
+        )
+        if confirmacao == QMessageBox.Yes:
+            self._fazendo_logout = True
+            self.logout_solicitado.emit()
+            self.close()
