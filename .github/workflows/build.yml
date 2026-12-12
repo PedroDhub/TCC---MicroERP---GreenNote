@@ -1,7 +1,15 @@
-name: Build Executaveis GreenNote
+name: Build e Release GreenNote
 
 on:
   workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Tag da versão (ex: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -33,18 +41,20 @@ jobs:
       - name: Gerar Executavel (Windows e Linux)
         if: runner.os != 'macOS'
         run: |
-          pyinstaller --noconsole --onefile --name="GreenNote" main.py
+          pyinstaller --noconsole --onefile --name="GreenNote-${{ runner.os }}" main.py
 
-      - name: Gerar App Bundle (macOS)
+      - name: Gerar App Bundle e Compactar (macOS)
         if: runner.os == 'macOS'
         run: |
           pyinstaller --windowed --name="GreenNote" main.py
+          cd dist && zip -r GreenNote-macOS.zip GreenNote.app
 
-      - name: Compactar e Salvar Executavel
-        uses: actions/upload-artifact@v4
+      - name: Publicar na aba Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: GreenNote-${{ runner.os }}
-          path: |
-            dist/GreenNote.exe
-            dist/GreenNote
-            dist/GreenNote.app
+          tag_name: ${{ inputs.versao }}
+          name: GreenNote ${{ inputs.versao }}
+          files: |
+            dist/GreenNote-Windows.exe
+            dist/GreenNote-Linux
+            dist/GreenNote-macOS.zip
