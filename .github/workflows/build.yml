@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       versao:
-        description: 'Tag da versão (ex: v1.0.0)'
+        description: 'Tag da versão (ex: v1.0.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: write
@@ -38,15 +38,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libxcb-cursor0
 
-      - name: Gerar Executavel (Windows e Linux)
-        if: runner.os != 'macOS'
+      - name: Gerar Executavel (Windows)
+        if: runner.os == 'Windows'
         run: |
-          pyinstaller --noconsole --onefile --name="GreenNote-${{ runner.os }}" main.py
+          pyinstaller --noconsole --onefile --add-data "database/schema.sql;database" --name="GreenNote-Windows" main.py
+
+      - name: Gerar Executavel (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconsole --onefile --add-data "database/schema.sql:database" --name="GreenNote-Linux" main.py
 
       - name: Gerar App Bundle e Compactar (macOS)
         if: runner.os == 'macOS'
         run: |
-          pyinstaller --windowed --name="GreenNote" main.py
+          pyinstaller --windowed --add-data "database/schema.sql:database" --name="GreenNote" main.py
           cd dist && zip -r GreenNote-macOS.zip GreenNote.app
 
       - name: Publicar na aba Releases
