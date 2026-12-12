@@ -2,10 +2,17 @@ from contextlib import contextmanager
 import hashlib
 from pathlib import Path
 import sqlite3
+import sys
 
-PASTA_RAIZ = Path(__file__).resolve().parent.parent
-CAMINHO_BANCO = PASTA_RAIZ / "database" / "greennote.db"
-CAMINHO_SCHEMA = PASTA_RAIZ / "database" / "schema.sql"
+if getattr(sys, "frozen", False):
+    PASTA_RECURSOS = Path(sys._MEIPASS)
+    PASTA_DADOS = Path.home() / "GreenNote" / "database"
+else:
+    PASTA_RECURSOS = Path(__file__).resolve().parent.parent
+    PASTA_DADOS = PASTA_RECURSOS / "database"
+
+CAMINHO_BANCO = PASTA_DADOS / "greennote.db"
+CAMINHO_SCHEMA = PASTA_RECURSOS / "database" / "schema.sql"
 
 PERFIS_PADRAO = [
     ("Repositor", "estoque_ver,estoque_mov,produtos_ver,fornecedores"),
